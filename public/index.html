@@ -164,6 +164,7 @@
     var BOMB_API = "https://api.bmobcloud.com/1";
     var ADMIN_PASSWORD = "060210";
     var CLEAR_PASSWORD = "000000";
+    var API_BASE = window.location.origin;
     var adminUnlocked = false;
 
     var customActivities = [];
@@ -393,6 +394,11 @@
         .then(function(res) { return res.json(); })
         .then(function(result) {
           if (result.objectId) {
+            fetch(API_BASE + "/api/submit", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data)
+            }).catch(function(){});
             suc.textContent = "提交成功！感谢你的选择";
             err.textContent = "";
           } else {
