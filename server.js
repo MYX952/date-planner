@@ -1,20 +1,39 @@
 const express = require("express");
 const path = require("path");
+const fs = require("fs");
 const app = express();
 
 const PORT = process.env.PORT || 3000;
 const DINGTALK_WEBHOOK = process.env.DINGTALK_WEBHOOK || "";
-const BOMB_APP_ID = "4a033f5aef80c315df2abdf7a55f4633";
-const BOMB_REST_KEY = "549b6c14aa168f3d";
-const BOMB_API = "https://api.bmobcloud.com/1";
+const DATA_FILE = path.join(__dirname, "data.json");
+
+function readData() {
+  try {
+    if (!fs.existsSync(DATA_FILE)) return [];
+    var raw = fs.readFileSync(DATA_FILE, "utf8");
+    return JSON.parse(raw);
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeData(data) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
+}
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-app.post("/api/submit", async function(req, res) {
+app.post("/api/submit", function(req, res) {
   try {
     var data = req.body;
-    if (!data) return res.json({ ok: false });
+    if (!data || !data.startDate || !data.endDate || !data.activities || !data.foods) {
+      return res.status(400).json({ error: "请填写完整信息" });
+    }
+    data.createdAt = new Date().toISOString();
+    var all = readData();
+    all.unshift(data);
+    writeData(all);
 
     if (DINGTALK_WEBHOOK) {
       var acts = (data.activities || []).join(", ");
@@ -35,13 +54,22 @@ app.post("/api/submit", async function(req, res) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(msg)
-      }).catch(function(e) {});
+      }).catch(function() {});
     }
 
-    res.json({ ok: true });
+    res.json({ ok: true, objectId: "local_" + Date.now() });
   } catch (e) {
-    res.json({ ok: false });
+    res.status(500).json({ error: "服务器错误" });
   }
+});
+
+app.get("/api/submissions", function(req, res) {
+  res.json({ results: readData() });
+});
+
+app.delete("/api/submissions", function(req, res) {
+  writeData([]);
+  res.json({ ok: true });
 });
 
 app.listen(PORT, function() {

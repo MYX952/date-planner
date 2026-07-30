@@ -159,9 +159,6 @@
   </div>
 
   <script>
-    var BOMB_APP_ID = "4a033f5aef80c315df2abdf7a55f4633";
-    var BOMB_REST_KEY = "549b6c14aa168f3d";
-    var BOMB_API = "https://api.bmobcloud.com/1";
     var ADMIN_PASSWORD = "060210";
     var CLEAR_PASSWORD = "000000";
     var API_BASE = window.location.origin;
@@ -169,14 +166,6 @@
 
     var customActivities = [];
     var customFoods = [];
-
-    function bombHeaders() {
-      return {
-        "X-Bmob-Application-Id": BOMB_APP_ID,
-        "X-Bmob-REST-API-Key": BOMB_REST_KEY,
-        "Content-Type": "application/json"
-      };
-    }
 
     function switchTab(tab) {
       document.getElementById("tabUser").className = tab === "user" ? "active" : "";
@@ -202,25 +191,8 @@
     }
 
     function clearAllData() {
-      fetch(BOMB_API + "/classes/Submissions?limit=1000", {
-        method: "GET",
-        headers: bombHeaders()
-      })
-      .then(function(res) { return res.json(); })
-      .then(function(result) {
-        var list = result.results || [];
-        if (list.length === 0) {
-          alert("数据已清除（无保存数据）");
-          document.getElementById("tabUser").click();
-          return;
-        }
-        var deletePromises = list.map(function(item) {
-          return fetch(BOMB_API + "/classes/Submissions/" + item.objectId, {
-            method: "DELETE",
-            headers: bombHeaders()
-          });
-        });
-        return Promise.all(deletePromises);
+      fetch(API_BASE + "/api/submissions", {
+        method: "DELETE"
       })
       .then(function() {
         alert("成功清除所有数据！");
@@ -386,36 +358,27 @@
           foods: foods
         };
 
-        fetch(BOMB_API + "/classes/Submissions", {
+        fetch(API_BASE + "/api/submit", {
           method: "POST",
-          headers: bombHeaders(),
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data)
         })
-        .then(function(res) { return res.json(); })
-        .then(function(result) {
-          if (result.objectId) {
-            fetch(API_BASE + "/api/submit", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(data)
-            }).catch(function(){});
-            suc.textContent = "提交成功！感谢你的选择";
-            err.textContent = "";
-          } else {
-            err.textContent = result.error || "提交失败，请重试";
-          }
+        .then(function(res) {
+          if (!res.ok) return res.json().then(function(e) { throw new Error(e.error || "提交失败"); });
+          return res.json();
         })
-        .catch(function() {
-          err.textContent = "网络错误，请稍后重试";
+        .then(function() {
+          suc.textContent = "提交成功！感谢你的选择";
+          err.textContent = "";
+        })
+        .catch(function(e) {
+          err.textContent = e.message || "网络错误，请稍后重试";
         });
       });
     }
 
     function loadAdminData() {
-      fetch(BOMB_API + "/classes/Submissions?order=-createdAt", {
-        method: "GET",
-        headers: bombHeaders()
-      })
+      fetch(API_BASE + "/api/submissions")
       .then(function(res) { return res.json(); })
       .then(function(result) {
         var list = result.results || [];
