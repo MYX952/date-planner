@@ -183,7 +183,9 @@
           } else {
             document.getElementById("tabUser").click();
           }
-        } else if (input !== null) {
+        } else if (input === null) {
+          document.getElementById("tabUser").click();
+        } else {
           alert("密码错误，拒绝访问");
           document.getElementById("tabUser").click();
         }
